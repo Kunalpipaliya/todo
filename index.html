@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Todo</title>
+    <link rel="stylesheet" href="bootstrap.min.css">
+    <style>
+        body {
+            width: 97vw;
+            height: 97vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        form {
+            /* box-shadow: 0 0 5px #000; */
+            border-radius: 10px;
+            height: 500px;
+            overflow-y: auto;
+            width: 80vh;
+        }
+
+        .active-tab {
+            color: #0d6efd;
+            border-bottom: 2px solid;
+            font-weight: 600;
+
+        }
+
+        #rt,
+        #ct {
+            cursor: pointer;
+        }
+        input:checked{
+            accent-color: #0d6efd;
+        }
+    </style>
+</head>
+
+<body class="bg-light">
+    <div class="container m-auto">
+
+        <form action="" class="md-w-50 m-auto p-5 shadow-lg bg-white ">
+            <div class="d-flex gap-2 ">
+
+                <input type="text" id="input" placeholder="Enter Task" class="form-control w-75">
+                <button class="btn btn-primary w-25" id="btn" type="button" onclick="addTask()">Add Task</button>
+            </div>
+            <hr>
+            <div class="d-flex  gap-2">
+                <span id="rt" class="active-tab" onclick="remainingTodos()">Todos</span>
+                <span id="ct" onclick="completedTodos()">completed-todo</span>
+            </div>
+            <hr>
+            <div id="rtdisplay"></div>
+            <div id="ctdisplay"></div>
+        </form>
+    </div>
+    <script>
+        let todoSet = []
+        let editIndex = null
+        function activeAccess(active, inactive) {
+            document.getElementById(active).classList.add('active-tab')
+            document.getElementById(inactive).classList.remove('active-tab')
+        }
+        function remainingTodos() {
+            document.getElementById('rtdisplay').style.display = "block"
+            document.getElementById('ctdisplay').style.display = "none"
+            activeAccess('rt', 'ct')
+            readTask()
+        }
+        function completedTodos() {
+            document.getElementById('rtdisplay').style.display = "none"
+            document.getElementById('ctdisplay').style.display = "block"
+            activeAccess('ct', 'rt')
+            readCompleted()
+        }
+        function addTask() {
+            let input = document.getElementById('input').value
+            let obj = { todo: input, completed: false }
+            document.getElementById('input').value = ''
+            if (input) {
+                if (editIndex !== null) {
+                    todoSet[editIndex] = obj
+                    localStorage.setItem('todo', JSON.stringify(todoSet))
+
+                    editIndex = null
+                    document.getElementById('btn').textContent = 'Add Task'
+                }
+                else {
+
+                    todoSet.push(obj)
+                    localStorage.setItem('todo', JSON.stringify(todoSet))
+                }
+            }
+
+            readTask()
+
+
+        }
+        function readTask() {
+            let print = ''
+            todoSet = JSON.parse(localStorage.getItem('todo')) || []
+            todoSet.map((item, index) => {
+
+                print += `  <div class="d-flex justify-content-between align-items-center bg-light text-dark p-2 ps-3 rounded-3 border border-1 ">
+                                <div class="d-flex align-items-center gap-3 ">
+                                    <input type="checkbox" name="" id="chk${index}" onclick="if(this.checked) completedTodo(${index})">
+                                    <div id='todo${index}'>${item.todo}</div>
+                                </div>
+                                <div>
+                                    <button type="button" id='updatebtn' class="btn btn-primary" onclick="editTodo(${index})">Edit</button>
+                                    <button type="button"  class="btn btn-danger" onclick="deleteTodo(${index})">Delete</button>
+                                    </div>   
+                            </div>
+                            <hr>`
+            })
+            document.getElementById('rtdisplay').innerHTML = print
+
+        }
+        function deleteTodo(index) {
+            todoSet.splice(index, 1)
+            localStorage.setItem('todo', JSON.stringify(todoSet))
+            remainingTodos()
+        }
+        function editTodo(index) {
+            editIndex = index
+            document.getElementById('input').value = todoSet[index].todo
+            document.getElementById('btn').textContent = 'Update Task'
+
+        }
+        let completedTodolist = []
+        function completedTodo(index) {
+            let comp = todoSet[index].todo
+            let done = { completed: comp }
+            if (comp) {
+                todoSet.splice(index, 1)
+                localStorage.setItem('todo',JSON.stringify(todoSet))
+                completedTodolist.push(done)
+                localStorage.setItem('comptodo',JSON.stringify(completedTodolist))
+            }
+            remainingTodos()
+            readCompleted()
+        }
+        function readCompleted() {
+            let print = ''
+            completedTodolist=JSON.parse(localStorage.getItem('comptodo'))||[]
+            completedTodolist.map((item, index) => {
+                print += `<div class="d-flex justify-content-between align-items-center bg-light text-dark p-2 ps-3 rounded-3 border border-1 ">
+                                <div class="d-flex align-items-center gap-3 ">
+                                    <input type="checkbox" name="" id="chk${index}" onclick="if(!this.checked) uncheckedTodo(${index})" checked >
+                                    <div id='todo${index}' class="text-decoration-line-through text-muted ">${item.completed}</div>
+                                </div>
+                                <div>
+                                    <button type="button"  class="btn btn-danger" onclick="deleteCompletedTodo(${index})">Delete</button>
+                                    </div>
+                            </div>
+                            <hr>`
+            })
+            document.getElementById('ctdisplay').innerHTML = print
+        }
+        function deleteCompletedTodo(index) {
+            completedTodolist.splice(index, 1)
+            localStorage.setItem('comptodo',JSON.stringify(completedTodolist))
+            readCompleted()
+        }
+        function uncheckedTodo(index) {
+            let uncheked = completedTodolist[index].completed
+            let undone = { todo: uncheked }
+            if (uncheked) {
+
+                completedTodolist.splice(index, 1)
+                localStorage.setItem('comptodo',JSON.stringify(completedTodolist))
+                todoSet.push(undone)
+                localStorage.setItem('todo',JSON.stringify(todoSet))
+            }
+            readCompleted()
+        }
+        readTask()
+    </script>
+</body>
+
+</html>
